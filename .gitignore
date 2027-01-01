@@ -9,9 +9,7 @@ wheels/
 # virtual environments
 .venv/
 
-# uv files
-uv.lock
-.python-version
+# uv files - not ignored
 
 # for Neovim
 **/.dmypy.json
