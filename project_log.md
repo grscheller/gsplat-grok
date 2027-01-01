@@ -20,6 +20,14 @@ license and is deliberately not used here.
 
 - [3D Gaussian Splatting for Real-Time Radiance Field Rendering](https://dl.acm.org/doi/10.1145/3592433).
 
+## License inventory
+
+- gsplat-grok: Apache-2.0
+- gsplat: Apache-2.0
+- PyTorch: BSD-3-Clause
+- nvidia/cuda base images: NVIDIA Deep Learning Container License (not OSS)
+- INRIA reference implementation: excluded (non-commercial)
+
 ## Project Log
 
 ### 2027-01-01
@@ -52,4 +60,21 @@ TODO: verify/decide on above loose ends
 - Docker is the container target (work-group standard); base image parameterized
   via `ARG BASE_IMAGE` for a later move to an approved base
 - INRIA reference implementation excluded (non-commercial license)
+
+#### Smoke tests [host:godel2]
+
+- nvcc: not installed on host
+- User grs is in the docker group (no sudo needed)
+- GPU passthrough: PASS. `docker run --rm --gpus all nvidia/cuda:13.0.3-base-ubuntu24.04 nvidia-smi`
+  shows RTX 4080 SUPER, driver 620.85.02, CUDA UMD 13.5; GPU idle (2 MiB, P8)
+- Image CUDA runtime: 13.0.3 (`printenv CUDA_VERSION`), i.e. driver ceiling 13.5 vs
+  image runtime 13.0 are independent
+- Devel image nvcc: release 13.0, V13.0.88. Matches the cu130 torch pin. Ran without
+  `--gpus`, so "driver not detected" warning is expected; note `docker build` has no GPU,
+  so TORCH_CUDA_ARCH_LIST must be set explicitly (8.9 for this GPU)
+- Digests:
+  - nvidia/cuda:13.0.3-base-ubuntu24.04
+    sha256:7c7413a56200486f71f181cad9310f6fd31b6bb21816ade15fc9c1e1e927a5c1
+  - nvidia/cuda:13.0.3-devel-ubuntu24.04
+    sha256:b7ae301dea2c162444795462ce17a05f6a516e5a75944b57af5b88540a1a2266
 
