@@ -24,8 +24,12 @@ license and is deliberately not used here.
 
 - gsplat-grok: Apache-2.0
 - gsplat: Apache-2.0
+- glm (gsplat submodule, compiled in): MIT
 - PyTorch: BSD-3-Clause
-- nvidia/cuda base images: NVIDIA Deep Learning Container License (not OSS)
+- NVIDIA/CUDA base images: NVIDIA Deep Learning Container License (not OSS)
+  proprietary licenses, redistributable (not OSS)
+- NVIDIA CUDA pip wheels (nvidia-*, cuda-toolkit, via torch cu130): NVIDIA
+- CUDA toolkit on host (/usr/local/cuda-13.0): NVIDIA CUDA EULA
 - INRIA reference implementation: excluded (non-commercial)
 
 ## Project Log
@@ -50,8 +54,6 @@ materials.
   (pending discussion with collaborators)
 - No NVIDIA CUDA apt repo configured; nvcc presumed absent (to confirm)
 
-TODO: verify/decide on above loose ends
-
 #### Decisions
 
 - PyTorch CUDA variant pinned to cu130 via an explicit uv index
@@ -60,6 +62,19 @@ TODO: verify/decide on above loose ends
 - Docker is the container target (work-group standard); base image parameterized
   via `ARG BASE_IMAGE` for a later move to an approved base
 - INRIA reference implementation excluded (non-commercial license)
+- Leaning towards disabling the libnvidia-container repo's `experimental`
+  channel. Not needed while working "tutorials." Should shorten
+  compile times. (Need to consult other users of godel2).
+
+#### Disabled libnvidia-container experimental channel [host:godel2]
+
+- Commented out the `experimental` line in
+  /etc/apt/sources.list.d/nvidia-container-toolkit.list; original saved to
+  ~/nvidia-container-toolkit.list.orig
+- Likely enabled earlier for DeepSeek experimentation (since removed); not needed
+  for this work, and it risks apt pulling release candidates onto a shared machine
+- Installed toolkit 1.20.3-1 came from stable; no downgrade needed
+- Resolves the "experimental channel" loose end in Initial system specs
 
 #### Smoke tests [host:godel2]
 
@@ -78,7 +93,7 @@ TODO: verify/decide on above loose ends
   - nvidia/cuda:13.0.3-devel-ubuntu24.04
     sha256:b7ae301dea2c162444795462ce17a05f6a516e5a75944b57af5b88540a1a2266
 
-### 2027-01-01
+### 2027-01-02
 
 #### CUDA 13.0 toolkit on host [host:godel2]
 
@@ -112,7 +127,7 @@ TODO: verify/decide on above loose ends
   version 1.6.0, cloned unmodified with submodules (glm 2d4c4b4, googletest d72f9c8)
 - First `uv sync`: ~20 min, nearly all of it compiling gsplat's CUDA extension
   (sm_89 only, BUILD_EXPERIMENTAL=0)
-- Single ptxas process peaked near 7 GB RSS (RasterizeToPixelsFromWorld3DGS kernels);
+- ptxas processes each needing up to ~7 GB RSS (RasterizeToPixelsFromWorld3DGS kernels);
   MAX_JOBS lowered from 12 to 6 so parallel heavy kernels can't exhaust RAM
   (~59 GB available, shared with other services)
 - Resolved: torch 2.14.1+cu130, torchvision 0.29.1+cu130, cuda-toolkit 13.0.3
@@ -121,4 +136,17 @@ TODO: verify/decide on above loose ends
   Moving past 2.14 means migrating index, host toolkit and image to 13.2 together
 - Smoke test: PASS. torch 2.14.1+cu130, CUDA 13.0, RTX 4080 SUPER visible;
   gsplat 1.6.0 with prebuilt extension (gsplat.csrc imports, no JIT build)
+
+#### gsplat build lessons learned [host:godel2]
+
+- Changing any [tool.uv.extra-build-variables] value (e.g. MAX_JOBS 12 -> 6)
+  invalidates uv's cached gsplat wheel: full rebuild (~30 min at MAX_JOBS=6),
+  since each build runs in a fresh isolated env and ninja sees new compile
+  commands. Peak: two cicc processes at 6.1 + 4.2 GB RSS
+
+#### gsplat build maintenance issue 
+
+- After pulling gsplat main: re-check `dependency-metadata` against setup.py's
+  INSTALL_REQUIRES, then `uv sync --reinstall-package gsplat` (uv's cache keys
+  on gsplat's pyproject.toml/setup.py only, so source-only changes are missed)
 
