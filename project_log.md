@@ -106,3 +106,19 @@ TODO: verify/decide on above loose ends
 - Backups: backup/cuda-repository-pin-600, backup/nvidia-pkgs-before.txt,
   backup/cuda-sim.txt
 
+#### gsplat build [host:godel2]
+
+- gsplat `main` at 399be6ee57e31cfe25320638e9830f4507b600da (2026-12-31),
+  version 1.6.0, cloned unmodified with submodules (glm 2d4c4b4, googletest d72f9c8)
+- First `uv sync`: ~20 min, nearly all of it compiling gsplat's CUDA extension
+  (sm_89 only, BUILD_EXPERIMENTAL=0)
+- Single ptxas process peaked near 7 GB RSS (RasterizeToPixelsFromWorld3DGS kernels);
+  MAX_JOBS lowered from 12 to 6 so parallel heavy kernels can't exhaust RAM
+  (~59 GB available, shared with other services)
+- Resolved: torch 2.14.1+cu130, torchvision 0.29.1+cu130, cuda-toolkit 13.0.3
+  (pip), Python 3.14 (uv-managed)
+- cu130 index tops out at torch 2.14.x; PyPI default is CUDA 13.2 as of torch 2.16.
+  Moving past 2.14 means migrating index, host toolkit and image to 13.2 together
+- Smoke test: PASS. torch 2.14.1+cu130, CUDA 13.0, RTX 4080 SUPER visible;
+  gsplat 1.6.0 with prebuilt extension (gsplat.csrc imports, no JIT build)
+

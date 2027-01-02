@@ -65,6 +65,6 @@ gsplat = [{ requirement = "torch", match-runtime = true }]
 # CUDA_HOME             the pinned toolkit (same path in the nvidia/cuda images)
 # TORCH_CUDA_ARCH_LIST  8.9 = Ada (RTX 4080 SUPER); override per GPU, e.g. 9.0 for H100
 # BUILD_EXPERIMENTAL    0 skips gsplat's experimental inference extension
-# MAX_JOBS              caps parallel nvcc jobs; each can use several GB of RAM
+# MAX_JOBS              caps parallel nvcc jobs; each uses ~7 GB of RAM
 [tool.uv.extra-build-variables]
-gsplat = { CUDA_HOME = "/usr/local/cuda-13.0", TORCH_CUDA_ARCH_LIST = "8.9", BUILD_EXPERIMENTAL = "0", MAX_JOBS = "12" }
+gsplat = { CUDA_HOME = "/usr/local/cuda-13.0", TORCH_CUDA_ARCH_LIST = "8.9", BUILD_EXPERIMENTAL = "0", MAX_JOBS = "6" }
