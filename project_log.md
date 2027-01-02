@@ -78,3 +78,31 @@ TODO: verify/decide on above loose ends
   - nvidia/cuda:13.0.3-devel-ubuntu24.04
     sha256:b7ae301dea2c162444795462ce17a05f6a516e5a75944b57af5b88540a1a2266
 
+### 2027-01-01
+
+#### CUDA 13.0 toolkit on host [host:godel2]
+
+- Added NVIDIA CUDA apt repo (ubuntu2404) via `cuda-keyring` 1.1-1
+- `cuda-keyring` installs /etc/apt/preferences.d/cuda-repository-pin-600, which
+  raises ALL packages labeled "NVIDIA CUDA" (including driver packages) to 600.
+  Moved to backup/; replaced with cuda-repo-low-priority (`l=NVIDIA CUDA`, 100),
+  so NVIDIA-only packages install only when requested
+- Pop's own pin (pop-default-settings: `o=pop-os-release` at 1001) already
+  protects Pop-carried driver packages; the 100 pin covers the rest
+- Simulated first: 64 new packages, no driver packages, nothing removed;
+  nsight tools from NVIDIA as versioned packages
+- Installed `cuda-toolkit-13-0` 13.0.3-1 (~6.5 GB) under /usr/local/cuda-13.0;
+  matches the 13.0.3 container images
+- update-alternatives: /usr/local/cuda, /usr/local/cuda-13 -> cuda-13.0;
+  /usr/local/bin/nsys, nsys-ui (on every user's PATH); /etc/cufile.json
+- Pulled in `default-jre` (dependency of the Nsight IDE)
+- Shell config (grs, in config files): CUDA_HOME=/usr/local/cuda-13.0 and
+  $CUDA_HOME/bin on PATH; LD_LIBRARY_PATH deliberately not set
+- Verified: nvcc release 13.0, V13.0.88 (same as the devel image); driver packages
+  unchanged vs. backup/nvidia-pkgs-before.txt; /usr/local/cuda and cuda-13 are
+  update-alternatives links to cuda-13.0
+- /etc/ld.so.conf.d cuda entries add /usr/local/cuda/targets/x86_64-linux/lib and
+  /usr/local/cuda-13/targets/x86_64-linux/lib (follow alternatives, not the 13.0 pin)
+- Backups: backup/cuda-repository-pin-600, backup/nvidia-pkgs-before.txt,
+  backup/cuda-sim.txt
+

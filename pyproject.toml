@@ -1,0 +1,70 @@
+[project]
+name = "gsplat-grok"
+version = "0.1.0"
+description = "Learning 3D Gaussian Splatting with the nerfstudio-project/gsplat library"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Geoffrey Scheller", email = "geoffrey@scheller.com" }]
+requires-python = ">=3.14"
+dependencies = [
+    "torch>=2.14",
+    "torchvision",
+    "gsplat",
+]
+
+[tool.uv]
+# Not a distributable package (yet): uv manages the venv but does not
+# build or install gsplat-grok itself.
+package = false
+# Resolve only for the platform this runs on. The cu130 index has no
+# macOS wheels, so a universal resolution would fail or be meaningless.
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+required-version = ">=0.9"
+
+# --- PyTorch: pinned to the CUDA 13.0 wheel variant -------------------------
+# Must match the toolkit that compiles gsplat: /usr/local/cuda-13.0 on the
+# host, nvidia/cuda:13.0.x-devel images in containers.
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+torchvision = { index = "pytorch-cu130" }
+# gsplat main, cloned unmodified beside this repo. uv.lock does not record
+# commits for path sources, so the commit built against goes in
+# project_log.md.
+gsplat = { path = "../gsplat", editable = false }
+
+# --- gsplat static metadata --------------------------------------------------
+# gsplat computes its metadata in setup.py (dynamic), so uv would have to
+# build it (CUDA compile included) just to learn its dependencies. Declaring
+# them here lets uv resolve without building, which `match-runtime` requires.
+# Copied from INSTALL_REQUIRES in gsplat's setup.py at commit 399be6e;
+# re-check this list whenever gsplat main is pulled.
+[[tool.uv.dependency-metadata]]
+name = "gsplat"
+version = "1.6.0"
+requires-dist = [
+    "ninja",
+    "numpy",
+    "jaxtyping",
+    "nvtx",
+    "rich>=12",
+    "torch>=2.7",
+]
+
+# --- gsplat CUDA build -------------------------------------------------------
+# gsplat's build-system requires torch. Keep build isolation, but build
+# against exactly the torch version the runtime environment resolves.
+[tool.uv.extra-build-dependencies]
+gsplat = [{ requirement = "torch", match-runtime = true }]
+
+# CUDA_HOME             the pinned toolkit (same path in the nvidia/cuda images)
+# TORCH_CUDA_ARCH_LIST  8.9 = Ada (RTX 4080 SUPER); override per GPU, e.g. 9.0 for H100
+# BUILD_EXPERIMENTAL    0 skips gsplat's experimental inference extension
+# MAX_JOBS              caps parallel nvcc jobs; each can use several GB of RAM
+[tool.uv.extra-build-variables]
+gsplat = { CUDA_HOME = "/usr/local/cuda-13.0", TORCH_CUDA_ARCH_LIST = "8.9", BUILD_EXPERIMENTAL = "0", MAX_JOBS = "12" }
